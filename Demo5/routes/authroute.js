@@ -6,13 +6,15 @@ import jwt from "jsonwebtoken";
 import User from "../models/User.js";
 import authMiddleware from "../middleware/authMiddleware.js";
 import authorizeRoles from "../middleware/roleMiddleware.js";
+import loginRateLimiter from "../middleware/loginRateLimiter.js";
 
 const router = express.Router();
 
-// ------------------------------------
-// REGISTER MEMBER
+// ==========================================
+// 1. REGISTER MEMBER
 // POST /api/auth/register
-// ------------------------------------
+// ==========================================
+
 router.post("/register", async (req, res) => {
     try {
         const { username, email, password } = req.body;
@@ -75,11 +77,12 @@ router.post("/register", async (req, res) => {
 });
 
 
-// ------------------------------------
-// LOGIN
+// ==========================================
+// 2. LOGIN WITH RATE LIMITER
 // POST /api/auth/login
-// ------------------------------------
-router.post("/login", async (req, res) => {
+// ==========================================
+
+router.post("/login", loginRateLimiter, async (req, res) => {
     try {
         const { email, password } = req.body;
 
@@ -113,6 +116,10 @@ router.post("/login", async (req, res) => {
                 success: false,
                 message: "Invalid email or password"
             });
+        }
+
+        if (!process.env.JWT_SECRET) {
+            throw new Error("JWT_SECRET is missing in .env");
         }
 
         const token = jwt.sign(
@@ -150,23 +157,26 @@ router.post("/login", async (req, res) => {
 });
 
 
-// ------------------------------------
-// GET PROFILE
+// ==========================================
+// 3. GET USER PROFILE
 // GET /api/auth/profile
-// ------------------------------------
+// ==========================================
+
 router.get("/profile", authMiddleware, (req, res) => {
     return res.status(200).json({
         success: true,
+        message: "Profile fetched successfully",
         user: req.user
     });
 });
 
 
-// ------------------------------------
-// CREATE ADMIN
+// ==========================================
+// 4. CREATE ADMIN
 // POST /api/auth/create-admin
 // Only existing admin can create another admin
-// ------------------------------------
+// ==========================================
+
 router.post(
     "/create-admin",
     authMiddleware,
