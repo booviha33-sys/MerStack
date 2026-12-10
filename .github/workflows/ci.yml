@@ -1,12 +1,10 @@
-
 name: PulseWorks AI CI
 
-'on':
+on:
   push:
     branches:
       - main
       - develop
-
   pull_request:
     branches:
       - main
@@ -20,6 +18,10 @@ jobs:
     name: Backend Jest Tests
     runs-on: ubuntu-latest
 
+    defaults:
+      run:
+        working-directory: ./Demo5
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -29,6 +31,7 @@ jobs:
         with:
           node-version: '24'
           cache: npm
+          cache-dependency-path: Demo5/package-lock.json
 
       - name: Install dependencies
         run: npm ci
