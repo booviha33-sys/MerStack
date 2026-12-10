@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - develop
+
   pull_request:
     branches:
       - main
@@ -20,7 +21,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: ./Demo5
+        working-directory: Demo5
 
     steps:
       - name: Checkout repository
@@ -36,8 +37,21 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run Jest tests
-        run: npm test -- --runInBand
+      - name: Create test environment
         env:
           MONGO_URI: ${{ secrets.MONGO_URI }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
+        run: |
+          printf 'MONGO_URI=%s\n' "$MONGO_URI" > .env
+          printf 'JWT_SECRET=%s\n' "$JWT_SECRET" >> .env
+
+      - name: Verify test environment
+        run: |
+          node --env-file=.env -e "
+            const uri = process.env.MONGO_URI || '';
+            console.log('MONGO_URI exists:', uri.length > 0);
+            console.log('URI format valid:', uri.startsWith('mongodb+srv://') || uri.startsWith('mongodb://'));
+          "
+
+      - name: Run Jest tests
+        run: npm test -- --runInBand
