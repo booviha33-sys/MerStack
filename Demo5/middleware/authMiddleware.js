@@ -3,7 +3,6 @@ import jwt from "jsonwebtoken";
 
 const authMiddleware = (req, res, next) => {
     try {
-        // Get token from Authorization header
         const authHeader = req.headers.authorization;
 
         if (!authHeader || !authHeader.startsWith("Bearer ")) {
@@ -15,15 +14,28 @@ const authMiddleware = (req, res, next) => {
 
         const token = authHeader.split(" ")[1];
 
-        // Verify JWT token
         const decoded = jwt.verify(
             token,
             process.env.JWT_SECRET
         );
 
-        // Store decoded user information
-        req.user = decoded;
-        req.userId = decoded.id;
+        // Support the JWT payload's userId field
+        const userId = decoded.userId || decoded.id;
+
+        if (!userId) {
+            return res.status(401).json({
+                success: false,
+                message: "Invalid token: User ID missing."
+            });
+        }
+
+        // Attach authenticated user information
+        req.userId = userId;
+
+        req.user = {
+            ...decoded,
+            id: userId
+        };
 
         next();
 

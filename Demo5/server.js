@@ -5,12 +5,21 @@ import helmet from "helmet";
 import cors from "cors";
 import dotenv from "dotenv";
 import dns from "node:dns";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
 
-// Import routes
+// ------------------------------------
+// IMPORT ROUTES
+// ------------------------------------
+
 import authRoutes from "./routes/authroute.js";
 import userRoute from "./routes/userroute.js";
+import taskRoute from "./routes/taskroute.js";
 
-// Load environment variables
+// ------------------------------------
+// LOAD ENVIRONMENT VARIABLES
+// ------------------------------------
+
 dotenv.config();
 
 // Configure DNS for MongoDB Atlas SRV lookup
@@ -60,6 +69,9 @@ app.use("/api/auth", authRoutes);
 // User routes
 app.use("/api/users", userRoute);
 
+// Task routes
+app.use("/api/tasks", taskRoute);
+
 // ------------------------------------
 // 404 ROUTE
 // ------------------------------------
@@ -91,6 +103,12 @@ app.use((err, req, res, next) => {
 mongoose.set("sanitizeFilter", true);
 
 // ------------------------------------
+// EXPORT EXPRESS APP FOR JEST
+// ------------------------------------
+
+export default app;
+
+// ------------------------------------
 // START SERVER
 // ------------------------------------
 
@@ -112,12 +130,25 @@ const startServer = async () => {
             console.log(`Server running on http://localhost:${PORT}`);
             console.log("Authentication routes: /api/auth");
             console.log("User routes: /api/users");
+            console.log("Task routes: /api/tasks");
         });
 
     } catch (error) {
         console.error("Server startup failed:", error.message);
-        process.exit(1);
+        process.exitCode = 1;
     }
 };
 
-startServer();
+// ------------------------------------
+// START ONLY WHEN EXECUTED DIRECTLY
+// ------------------------------------
+
+const isMainModule =
+    process.argv[1] &&
+    import.meta.url === pathToFileURL(
+        path.resolve(process.argv[1])
+    ).href;
+
+if (isMainModule) {
+    startServer();
+}

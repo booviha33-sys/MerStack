@@ -9,16 +9,20 @@ import {
   Link,
   useNavigate
 } from "react-router-dom";
+
 import "./App.css";
 
 const API = "http://localhost:5001";
 
+// ==========================================
 // REGISTER PAGE
+// ==========================================
+
 function Register() {
   const navigate = useNavigate();
 
   const [form, setForm] = useState({
-    name: "",
+    username: "",
     email: "",
     password: ""
   });
@@ -28,20 +32,35 @@ function Register() {
   const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
+    setForm({
+      ...form,
+      [e.target.name]: e.target.value
+    });
   };
 
   const handleRegister = async (e) => {
     e.preventDefault();
+
     setError("");
     setMessage("");
     setLoading(true);
 
     try {
-      await axios.post(`${API}/api/auth/register`, form);
+      const response = await axios.post(
+        `${API}/api/auth/register`,
+        {
+          username: form.username.trim(),
+          email: form.email.trim(),
+          password: form.password
+        }
+      );
 
-      setMessage("Registration successful! Please login.");
+      setMessage(
+        response.data.message || "Registration successful! Please login."
+      );
+
       setTimeout(() => navigate("/"), 1200);
+
     } catch (err) {
       setError(
         err.response?.data?.message || "Registration failed"
@@ -54,14 +73,16 @@ function Register() {
   return (
     <div className="auth-container">
       <form className="auth-card" onSubmit={handleRegister}>
+
         <h1>Create Account</h1>
         <p>Register as a new member</p>
 
         <label>Full Name</label>
         <input
-          name="name"
+          type="text"
+          name="username"
           placeholder="Enter your name"
-          value={form.name}
+          value={form.username}
           onChange={handleChange}
           required
         />
@@ -80,10 +101,10 @@ function Register() {
         <input
           type="password"
           name="password"
-          placeholder="Minimum 6 characters"
+          placeholder="Minimum 8 characters"
           value={form.password}
           onChange={handleChange}
-          minLength={6}
+          minLength={8}
           required
         />
 
@@ -97,12 +118,16 @@ function Register() {
         <p className="switch-link">
           Already have an account? <Link to="/">Login</Link>
         </p>
+
       </form>
     </div>
   );
 }
 
+// ==========================================
 // LOGIN PAGE
+// ==========================================
+
 function Login() {
   const navigate = useNavigate();
 
@@ -113,13 +138,17 @@ function Login() {
 
   const handleLogin = async (e) => {
     e.preventDefault();
+
     setError("");
     setLoading(true);
 
     try {
       const response = await axios.post(
         `${API}/api/auth/login`,
-        { email, password }
+        {
+          email: email.trim(),
+          password
+        }
       );
 
       const { token, user } = response.data;
@@ -133,11 +162,14 @@ function Login() {
 
       if (user.role === "admin") {
         navigate("/admin");
-      } else if (user.role === "user") {
-        navigate("/user");
+      } else if (user.role === "member") {
+        navigate("/member");
       } else {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
         setError("Unknown user role");
       }
+
     } catch (err) {
       setError(
         err.response?.data?.message ||
@@ -152,6 +184,7 @@ function Login() {
   return (
     <div className="auth-container">
       <form className="auth-card" onSubmit={handleLogin}>
+
         <h1>Welcome Back</h1>
         <p>Login to your account</p>
 
@@ -182,15 +215,26 @@ function Login() {
         <p className="switch-link">
           Don't have an account? <Link to="/register">Register</Link>
         </p>
+
       </form>
     </div>
   );
 }
 
+// ==========================================
 // PROTECTED ROUTE
+// ==========================================
+
 function ProtectedRoute({ role, children }) {
   const token = localStorage.getItem("token");
-  const user = JSON.parse(localStorage.getItem("user") || "null");
+
+  let user = null;
+
+  try {
+    user = JSON.parse(localStorage.getItem("user") || "null");
+  } catch {
+    user = null;
+  }
 
   if (!token || !user) {
     return <Navigate to="/" replace />;
@@ -199,7 +243,7 @@ function ProtectedRoute({ role, children }) {
   if (user.role !== role) {
     return (
       <Navigate
-        to={user.role === "admin" ? "/admin" : "/user"}
+        to={user.role === "admin" ? "/admin" : "/member"}
         replace
       />
     );
@@ -208,41 +252,63 @@ function ProtectedRoute({ role, children }) {
   return children;
 }
 
+// ==========================================
 // DASHBOARD
+// ==========================================
+
 function Dashboard({ type }) {
   const navigate = useNavigate();
+
+  const user = JSON.parse(
+    localStorage.getItem("user") || "null"
+  );
 
   const logout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
+
     navigate("/");
   };
 
   return (
     <div className="dashboard">
       <div className="dashboard-card">
+
         <h1>
           {type === "admin"
-            ? "This is Admin Page"
-            : "This is User Page"}
+            ? "Admin Dashboard"
+            : "Member Dashboard"}
         </h1>
 
         <p>
-          Welcome, {type === "admin" ? "Admin" : "Member"}!
+          Welcome, {user?.username || "User"}!
         </p>
 
-        <button onClick={logout}>Logout</button>
+        <p>
+          Role: {type}
+        </p>
+
+        <button onClick={logout}>
+          Logout
+        </button>
+
       </div>
     </div>
   );
 }
 
+// ==========================================
 // MAIN APP
+// ==========================================
+
 function App() {
   return (
     <BrowserRouter>
+
       <Routes>
+
         <Route path="/" element={<Login />} />
+
         <Route path="/register" element={<Register />} />
 
         <Route
@@ -255,16 +321,21 @@ function App() {
         />
 
         <Route
-          path="/user"
+          path="/member"
           element={
-            <ProtectedRoute role="user">
-              <Dashboard type="user" />
+            <ProtectedRoute role="member">
+              <Dashboard type="member" />
             </ProtectedRoute>
           }
         />
 
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route
+          path="*"
+          element={<Navigate to="/" replace />}
+        />
+
       </Routes>
+
     </BrowserRouter>
   );
 }

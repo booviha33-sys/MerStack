@@ -3,9 +3,9 @@ import mongoose from "mongoose";
 
 const userSchema = new mongoose.Schema(
     {
-        name: {
+        username: {
             type: String,
-            required: [true, "Name is required"],
+            required: [true, "Username is required"],
             trim: true
         },
 
@@ -19,14 +19,18 @@ const userSchema = new mongoose.Schema(
 
         password: {
             type: String,
-            required: [true, "Password is required"],
-            minlength: 6
+            required: [true, "Password is required"]
         },
 
         role: {
             type: String,
-            enum: ["user", "admin"],
-            default: "user"
+            enum: ["member", "admin"],
+            default: "member"
+        },
+
+        tokenVersion: {
+            type: Number,
+            default: 0
         }
     },
     {
@@ -34,6 +38,6 @@ const userSchema = new mongoose.Schema(
     }
 );
 
-const User = mongoose.model("User", userSchema, "Users");
+const User = mongoose.model("User", userSchema);
 
 export default User;
